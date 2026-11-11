@@ -1,7 +1,7 @@
 import streamlit as st
 from PIL import Image
 
-st.title("Brain Tumor Detection")
+st.title("Brain Tumor Detection v2")
 st.write("Upload a brain MRI image.")
 
 uploaded = st.file_uploader("Choose an image", type=["png", "jpg", "jpeg", "tif"])
