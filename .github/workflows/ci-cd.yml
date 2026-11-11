@@ -4,6 +4,8 @@ name: CI/CD Pipeline
 # Later, add "push: branches: [main]" here to make it automatic.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
