@@ -1,11 +1,9 @@
 name: CI/CD Pipeline
 
 # Manual start only. Run it from the Actions tab.
-# Later, add "push: branches: [main]" here to make it automatic.
+# To make it automatic, add:  push: branches: [main]
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
@@ -47,25 +45,22 @@ jobs:
       - name: Push Docker image
         run: docker push ${{ env.IMAGE }}
 
-  # ---------- Part 2: Deploy (runs on YOUR machine) ----------
+  # ---------- Part 2: Deploy (runs on AWS EC2) ----------
   deploy:
     needs: build
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
 
     steps:
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Get the new image
-        run: docker pull ${{ env.IMAGE }}
-
-      - name: Stop the old app
-        run: docker rm -f brain-tumor-app
-        continue-on-error: true
-
-      - name: Start the new app
-        run: docker run -d --name brain-tumor-app -p 8501:8501 --restart unless-stopped ${{ env.IMAGE }}
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            docker pull ${{ env.IMAGE }}
+            docker rm -f brain-tumor-app || true
+            docker run -d --name brain-tumor-app -p 8501:8501 --restart unless-stopped ${{ env.IMAGE }}
+            docker image prune -f
+            docker logout ghcr.io
