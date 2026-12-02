@@ -81,6 +81,11 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           command_timeout: 15m
           script: |
+            # One-time setup (skips itself if already done)
+            sudo growpart /dev/nvme0n1 1 || true
+            sudo resize2fs /dev/nvme0n1p1 || true
+            docker compose version >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y docker-compose-v2)
+
             cd /home/ubuntu/app
             export IMAGE_PREFIX=${{ env.IMAGE_PREFIX }}
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
