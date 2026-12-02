@@ -10,7 +10,9 @@ permissions:
   packages: write
 
 env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/brain-tumor-app:latest
+  IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}
+  MODEL_TAG: model-v1                 # GitHub Release tag that holds the model
+  MODEL_FILE: unet_brain_mri.keras
 
 jobs:
   # ---------- Part 1: Build (runs on GitHub's server) ----------
@@ -26,14 +28,15 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install requirements
-        run: pip install -r requirements.txt
-
       - name: Check code
-        run: python -m py_compile display.py
+        run: |
+          python -m py_compile display.py
+          python -m py_compile api/main.py
 
-      - name: Build Docker image
-        run: docker build -t ${{ env.IMAGE }} .
+      - name: Download model from GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download ${{ env.MODEL_TAG }} -p ${{ env.MODEL_FILE }} -D api/
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
@@ -42,8 +45,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Push Docker image
-        run: docker push ${{ env.IMAGE }}
+      - name: Build and push API image
+        run: |
+          docker build -t ${{ env.IMAGE_PREFIX }}/brain-tumor-api:latest api/
+          docker push ${{ env.IMAGE_PREFIX }}/brain-tumor-api:latest
+
+      - name: Build and push page image
+        run: |
+          docker build -t ${{ env.IMAGE_PREFIX }}/brain-tumor-app:latest .
+          docker push ${{ env.IMAGE_PREFIX }}/brain-tumor-app:latest
 
   # ---------- Part 2: Deploy (runs on AWS EC2) ----------
   deploy:
@@ -51,16 +61,31 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Deploy to EC2
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Copy docker-compose.yml to EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: docker-compose.yml
+          target: /home/ubuntu/app
+
+      - name: Start the app on EC2
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ubuntu
           key: ${{ secrets.EC2_SSH_KEY }}
+          command_timeout: 15m
           script: |
+            cd /home/ubuntu/app
+            export IMAGE_PREFIX=${{ env.IMAGE_PREFIX }}
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            docker pull ${{ env.IMAGE }}
-            docker rm -f brain-tumor-app || true
-            docker run -d --name brain-tumor-app -p 8501:8501 --restart unless-stopped ${{ env.IMAGE }}
+            docker rm -f brain-tumor-app brain-tumor-api || true
+            docker compose pull
+            docker compose up -d
             docker image prune -f
             docker logout ghcr.io
