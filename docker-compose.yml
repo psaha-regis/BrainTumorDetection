@@ -1,0 +1,26 @@
+# Runs both parts together.
+# The API is NOT open to the internet. Only the page talks to it.
+
+services:
+  api:
+    image: ${IMAGE_PREFIX}/brain-tumor-api:latest
+    container_name: brain-tumor-api
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  app:
+    image: ${IMAGE_PREFIX}/brain-tumor-app:latest
+    container_name: brain-tumor-app
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    environment:
+      - API_URL=http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
