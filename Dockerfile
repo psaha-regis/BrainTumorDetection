@@ -1,5 +1,8 @@
 FROM python:3.11-slim
 
+# Links this image to the GitHub repo (gives the repo access to the package)
+LABEL org.opencontainers.image.source=https://github.com/psaha-regis/BrainTumorDetection
+
 WORKDIR /app
 
 COPY requirements.txt .
