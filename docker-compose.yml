@@ -24,3 +24,22 @@ services:
     depends_on:
       api:
         condition: service_healthy
+
+  # https front door: https://braintumor.duckdns.org -> app:8501
+  caddy:
+    image: caddy:2
+    container_name: brain-tumor-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data        # keeps the certificate between deploys
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  caddy_data:
+  caddy_config:
