@@ -87,6 +87,20 @@ jobs:
             docker compose version >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y docker-compose-v2)
 
             cd /home/ubuntu/app
+
+            # Login settings for Streamlit (built from GitHub secrets, only on the server)
+            POOL_ID='${{ secrets.COGNITO_POOL_ID }}'
+            REGION="${POOL_ID%%_*}"
+            umask 077
+            cat > secrets.toml <<EOF
+            [auth]
+            redirect_uri = "https://braintumor.duckdns.org/oauth2callback"
+            cookie_secret = "${{ secrets.COOKIE_SECRET }}"
+            client_id = "${{ secrets.COGNITO_CLIENT_ID }}"
+            client_secret = "${{ secrets.COGNITO_CLIENT_SECRET }}"
+            server_metadata_url = "https://cognito-idp.${REGION}.amazonaws.com/${POOL_ID}/.well-known/openid-configuration"
+            EOF
+            umask 022
             export IMAGE_PREFIX=${{ env.IMAGE_PREFIX }}
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
             docker rm -f brain-tumor-app brain-tumor-api || true
