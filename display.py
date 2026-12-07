@@ -23,6 +23,13 @@ with st.sidebar:
     st.write(f"Logged in as **{st.user.get('email', 'user')}**")
     st.button("Log out", on_click=st.logout)
 
+# ---- Approval: only users in the Cognito group "approved" can use the app ----
+APPROVED_GROUP = "approved"
+if APPROVED_GROUP not in (st.user.get("cognito:groups") or []):
+    st.warning("Your account is waiting for approval. "
+               "After you are approved, log out and log in again.")
+    st.stop()
+
 st.write("Upload a brain MRI image. This result may not be final. Please take proper guidance")
 
 uploaded = st.file_uploader("Choose an image", type=["png", "jpg", "jpeg", "tif", "tiff"])
