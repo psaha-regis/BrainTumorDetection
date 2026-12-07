@@ -17,10 +17,11 @@ services:
     image: ${IMAGE_PREFIX}/brain-tumor-app:latest
     container_name: brain-tumor-app
     restart: unless-stopped
-    ports:
-      - "8501:8501"
+    # No public port: people reach the page only through Caddy (https)
     environment:
       - API_URL=http://api:8000
+    volumes:
+      - ./secrets.toml:/app/.streamlit/secrets.toml:ro   # Cognito login settings
     depends_on:
       api:
         condition: service_healthy
