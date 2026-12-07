@@ -11,6 +11,18 @@ API_URL = os.getenv("API_URL", "http://localhost:8000")
 PREDICT_ENDPOINT = f"{API_URL}/brain-tumor-detection"
 
 st.title("Brain Tumor Detection")
+
+# ---- Login (Amazon Cognito). Settings come from .streamlit/secrets.toml ----
+if not st.user.is_logged_in:
+    st.write("Please log in to use the app.")
+    if st.button("Log in"):
+        st.login()
+    st.stop()
+
+with st.sidebar:
+    st.write(f"Logged in as **{st.user.get('email', 'user')}**")
+    st.button("Log out", on_click=st.logout)
+
 st.write("Upload a brain MRI image. This result may not be final. Please take proper guidance")
 
 uploaded = st.file_uploader("Choose an image", type=["png", "jpg", "jpeg", "tif", "tiff"])
