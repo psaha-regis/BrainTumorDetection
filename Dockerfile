@@ -12,4 +12,4 @@ COPY display.py .
 
 EXPOSE 8501
 
-CMD ["streamlit", "run", "display.py", "--server.address=0.0.0.0", "--server.port=8501"]
+CMD ["streamlit", "run", "display.py", "--server.address=0.0.0.0", "--server.port=8501", "--theme.base=light", "--theme.primaryColor=#2563eb"]
