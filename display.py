@@ -18,27 +18,75 @@ import streamlit as st
 API_URL = os.getenv("API_URL", "http://localhost:8000")
 PREDICT_ENDPOINT = f"{API_URL}/brain-tumor-detection"
 APPROVED_GROUP = "approved"
+APP_NAME = "Brain Tumor Detection"
+DISCLAIMER = "This result may not be final. Please take proper guidance."
 
-st.set_page_config(page_title="Brain Tumor Detection", page_icon="🧠", layout="wide")
+st.set_page_config(page_title=APP_NAME, page_icon="🧠", layout="wide")
+
+# Simple logo mark: blue rounded square with a pulse line
+LOGO = """<svg width="34" height="34" viewBox="0 0 34 34" xmlns="http://www.w3.org/2000/svg">
+<rect width="34" height="34" rx="8" fill="#1d4ed8"/>
+<path d="M6 18h6l3-7 4 13 3-6h6" fill="none" stroke="#fff" stroke-width="2.4"
+stroke-linecap="round" stroke-linejoin="round"/></svg>"""
 
 st.markdown(
     """
     <style>
-      [data-testid="stToolbar"] {display: none;}
-      .block-container {padding-top: 2.5rem; max-width: 1100px;}
-      .hero {text-align: center; padding: 2.5rem 1rem 1rem;}
-      .hero h1 {font-size: 2.4rem; margin-bottom: .3rem;}
-      .hero p {color: #64748b; font-size: 1.05rem;}
-      .card {border: 1px solid #e2e8f0; border-radius: .8rem; padding: 1.2rem 1.4rem; background: #fff;}
-      .result-bad {background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
-                   border-radius: .8rem; padding: 1rem 1.2rem; font-size: 1.2rem; font-weight: 600;}
-      .result-good {background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534;
-                    border-radius: .8rem; padding: 1rem 1.2rem; font-size: 1.2rem; font-weight: 600;}
-      .note {color: #64748b; font-size: .9rem;}
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+      html, body, .stApp, button, input, textarea {font-family: 'Inter', sans-serif !important;}
+      .stApp {background: #f4f6fa;}
+      header[data-testid="stHeader"], [data-testid="stToolbar"], footer {display: none !important;}
+      .block-container {padding-top: 1.5rem; padding-bottom: 2rem; max-width: 1080px;}
+      h1, h2, h3, h4 {color: #0f172a; letter-spacing: -0.01em;}
+
+      /* white cards: forms and bordered containers */
+      [data-testid="stForm"], [class*="st-key-card"] {
+        background: #ffffff; border: 1px solid #e5e7eb !important; border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.05);
+      }
+      [data-testid="stForm"] {padding: 1.6rem 1.6rem 1.2rem;}
+
+      .brand {display: flex; align-items: center; gap: .7rem;}
+      .brand-name {font-size: 1.15rem; font-weight: 700; color: #0f172a;}
+      .brand-sub {font-size: .8rem; color: #64748b; margin-top: -2px;}
+
+      .login-head {text-align: center; margin: 3.5rem 0 1.4rem;}
+      .login-head .brand {justify-content: center; margin-bottom: 1.2rem;}
+      .login-head h2 {font-size: 1.5rem; margin: 0;}
+      .login-head p {color: #64748b; margin: .3rem 0 0;}
+
+      .topbar {display: flex; justify-content: space-between; align-items: center;
+               background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+               padding: .8rem 1.1rem; margin-bottom: .3rem;}
+      .user {color: #475569; font-size: .9rem; text-align: right; margin: 0;}
+
+      .section-title {font-size: .8rem; font-weight: 600; color: #64748b;
+                      text-transform: uppercase; letter-spacing: .06em; margin: 0 0 .6rem;}
+      .pill {display: inline-block; padding: .45rem .9rem; border-radius: 999px;
+             font-weight: 600; font-size: .95rem;}
+      .pill-bad {background: #fee2e2; color: #991b1b;}
+      .pill-good {background: #dcfce7; color: #166534;}
+      [class*="st-key-card"] {padding: 1.2rem 1.3rem;}
+      [data-testid="stImage"] img {max-height: 340px; object-fit: contain; border-radius: 8px;}
+      .stat-label {font-size: .8rem; color: #64748b; margin-top: 1rem;}
+      .stat-value {font-size: 2rem; font-weight: 700; color: #0f172a; line-height: 1.2; margin-bottom: .6rem;}
+      .muted {color: #64748b; font-size: .9rem;}
+      .empty {color: #94a3b8; text-align: center; padding: 3rem 1rem; font-size: .95rem;}
+      .footer {text-align: center; color: #94a3b8; font-size: .8rem; margin-top: 2rem;}
+      .page-note {text-align: center; color: #64748b; font-size: .85rem; margin-top: .8rem;}
     </style>
     """,
     unsafe_allow_html=True,
 )
+
+
+def brand_html(sub="MRI analysis"):
+    return (f'<div class="brand">{LOGO}<div><div class="brand-name">{APP_NAME}</div>'
+            f'<div class="brand-sub">{sub}</div></div></div>')
+
+
+def footer():
+    st.markdown(f'<div class="footer">{DISCLAIMER}</div>', unsafe_allow_html=True)
 
 
 # ================= Cognito helpers =================
@@ -62,13 +110,13 @@ def token_claims(id_token):
 def error_text(e):
     code = e.response["Error"]["Code"]
     return {
-        "NotAuthorizedException": "Wrong email or password.",
-        "UserNotFoundException": "No account with this email.",
+        "NotAuthorizedException": "Incorrect email or password.",
+        "UserNotFoundException": "No account found with this email.",
         "UsernameExistsException": "An account with this email already exists.",
-        "InvalidPasswordException": "Password is too weak. Use 8+ characters with upper and lower "
-                                    "case letters, a number and a symbol.",
-        "CodeMismatchException": "Wrong code. Please check your email.",
-        "ExpiredCodeException": "The code expired. Click 'Send code again'.",
+        "InvalidPasswordException": "Password must have 8+ characters, upper and lower case letters, "
+                                    "a number and a symbol.",
+        "CodeMismatchException": "Incorrect code. Please check your email.",
+        "ExpiredCodeException": "The code has expired. Please request a new one.",
     }.get(code, e.response["Error"].get("Message", code))
 
 
@@ -82,21 +130,28 @@ def logout():
         st.session_state.pop(key, None)
 
 
-# ================= Login / sign-up pages (not logged in) =================
+# ================= Sign-in / sign-up pages (not logged in) =================
 if "user" not in st.session_state:
     page = st.session_state.get("page", "login")
     client, client_id, client_secret = cognito()
 
-    st.markdown('<div class="hero"><h1>🧠 Brain Tumor Detection</h1>'
-                "<p>Upload a brain MRI scan and get an AI-based tumor check in seconds.</p></div>",
+    heads = {
+        "login": ("Sign in", "Please log in to continue."),
+        "signup": ("Create an account", "New accounts need approval before use."),
+        "confirm": ("Verify your email", f"Enter the code sent to {st.session_state.get('pending_email', '')}."),
+    }
+    title, sub = heads[page]
+    st.markdown(f'<div class="login-head">{brand_html()}<h2>{title}</h2><p>{sub}</p></div>',
                 unsafe_allow_html=True)
-    _, mid, _ = st.columns([1, 1.2, 1])
 
+    _, mid, _ = st.columns([1, 1.1, 1])
     with mid:
-        # ----- Log in -----
+        if "flash" in st.session_state:
+            st.success(st.session_state.pop("flash"))
+
+        # ----- Sign in -----
         if page == "login":
             with st.form("login"):
-                st.markdown("#### Log in")
                 email = st.text_input("Email").strip().lower()
                 password = st.text_input("Password", type="password")
                 submitted = st.form_submit_button("Log in", type="primary", use_container_width=True)
@@ -109,7 +164,7 @@ if "user" not in st.session_state:
                                         "SECRET_HASH": secret_hash(email, client_id, client_secret)},
                     )
                     if "AuthenticationResult" not in resp:
-                        st.error("This account needs extra steps. Please contact the admin.")
+                        st.error("This account needs extra steps. Please contact the administrator.")
                     else:
                         claims = token_claims(resp["AuthenticationResult"]["IdToken"])
                         st.session_state["user"] = {"email": claims.get("email", email),
@@ -126,7 +181,6 @@ if "user" not in st.session_state:
         # ----- Create account -----
         elif page == "signup":
             with st.form("signup"):
-                st.markdown("#### Create account")
                 email = st.text_input("Email").strip().lower()
                 password = st.text_input("Password", type="password",
                                          help="8+ characters, upper and lower case, a number and a symbol.")
@@ -148,87 +202,74 @@ if "user" not in st.session_state:
                         go("confirm")
                     except client.exceptions.ClientError as e:
                         st.error(error_text(e))
-            if st.button("Already a user? Log in", type="tertiary", use_container_width=True):
+            if st.button("Already have an account? Log in", type="tertiary", use_container_width=True):
                 go("login")
 
         # ----- Confirm email with the code -----
         elif page == "confirm":
             email = st.session_state.get("pending_email", "")
             with st.form("confirm"):
-                st.markdown("#### Check your email")
-                st.caption(f"We sent a code to **{email}**.")
-                code = st.text_input("Code").strip()
-                submitted = st.form_submit_button("Confirm", type="primary", use_container_width=True)
+                code = st.text_input("Verification code").strip()
+                submitted = st.form_submit_button("Verify", type="primary", use_container_width=True)
             if submitted:
                 try:
                     client.confirm_sign_up(ClientId=client_id,
                                            SecretHash=secret_hash(email, client_id, client_secret),
                                            Username=email, ConfirmationCode=code)
-                    st.session_state["flash"] = "Email confirmed. You can log in now."
+                    st.session_state["flash"] = "Email verified. You can log in now."
                     go("login")
                 except client.exceptions.ClientError as e:
                     st.error(error_text(e))
             c1, c2 = st.columns(2)
-            if c1.button("Send code again", type="tertiary", use_container_width=True):
+            if c1.button("Send a new code", type="tertiary", use_container_width=True):
                 try:
                     client.resend_confirmation_code(ClientId=client_id,
                                                     SecretHash=secret_hash(email, client_id, client_secret),
                                                     Username=email)
-                    st.success("New code sent.")
+                    st.success("A new code was sent.")
                 except client.exceptions.ClientError as e:
                     st.error(error_text(e))
             if c2.button("Back to log in", type="tertiary", use_container_width=True):
                 go("login")
 
-        if "flash" in st.session_state:
-            st.success(st.session_state.pop("flash"))
-        st.markdown('<p class="note" style="text-align:center">New accounts need approval before use.</p>',
-                    unsafe_allow_html=True)
     st.stop()
 
 user = st.session_state["user"]
 
-# ================= Sidebar (logged in) =================
-with st.sidebar:
-    st.markdown("### 👤 Account")
-    st.write(user["email"])
-    st.button("Log out", on_click=logout, use_container_width=True)
-    st.divider()
-    st.markdown("### ℹ️ About")
-    st.caption("U-Net segmentation model trained on the LGG MRI dataset. "
-               "The model marks the tumor area with a red box.")
+# ================= Top bar (logged in) =================
+bar_left, bar_user, bar_out = st.columns([6, 3, 1.2], vertical_alignment="center")
+bar_left.markdown(brand_html(), unsafe_allow_html=True)
+bar_user.markdown(f'<p class="user">{user["email"]}</p>', unsafe_allow_html=True)
+bar_out.button("Log out", on_click=logout, use_container_width=True)
+st.divider()
 
 # ================= Approval check =================
 if APPROVED_GROUP not in user["groups"]:
-    st.markdown('<div class="hero"><h1>⏳ Waiting for approval</h1>'
-                "<p>Your account was created. An admin needs to approve it.<br>"
-                "After you are approved, log out and log in again.</p></div>",
-                unsafe_allow_html=True)
+    _, mid, _ = st.columns([1, 2, 1])
+    with mid, st.container(border=True, key="card_pending"):
+        st.markdown("#### Account pending approval")
+        st.markdown('<p class="muted">Your account has been created and is waiting for administrator '
+                    "approval. After you are approved, log out and log in again.</p>",
+                    unsafe_allow_html=True)
     st.stop()
 
 # ================= Main app =================
-st.markdown("## 🧠 Brain Tumor Detection")
-st.markdown('<p class="note">Upload a brain MRI image. This result may not be final. '
-            "Please take proper guidance.</p>", unsafe_allow_html=True)
-
 left, right = st.columns(2, gap="large")
 
-with left:
-    st.markdown("#### 1. Upload MRI")
-    uploaded = st.file_uploader("Choose an image", type=["png", "jpg", "jpeg", "tif", "tiff"],
-                                label_visibility="collapsed")
+with left, st.container(border=True, key="card_upload"):
+    st.markdown('<p class="section-title">MRI image</p>', unsafe_allow_html=True)
+    uploaded = st.file_uploader("Upload a brain MRI image", type=["png", "jpg", "jpeg", "tif", "tiff"])
     if uploaded:
-        st.image(uploaded, caption="Your image", use_container_width=True)
+        st.image(uploaded, use_container_width=True)
         analyze = st.button("Analyze", type="primary", use_container_width=True)
     else:
         analyze = False
         st.session_state.pop("result", None)
-        st.info("Supported: PNG, JPG, TIF")
 
-with right:
-    st.markdown("#### 2. Result")
+with right, st.container(border=True, key="card_result"):
+    st.markdown('<p class="section-title">Analysis result</p>', unsafe_allow_html=True)
     if analyze:
-        with st.spinner("Analyzing..."):
+        with st.spinner("Analyzing image..."):
             try:
                 resp = requests.post(
                     PREDICT_ENDPOINT,
@@ -237,26 +278,21 @@ with right:
                 )
                 resp.raise_for_status()
                 st.session_state["result"] = resp.json()
-            except requests.exceptions.RequestException as e:
-                st.error(f"Could not reach the inference API: {e}")
-                st.stop()
+            except requests.exceptions.RequestException:
+                st.error("The analysis service is not available right now. Please try again.")
 
     result = st.session_state.get("result")
     if result:
         if result["tumor_detected"]:
-            st.markdown('<div class="result-bad">⚠️ Tumor detected</div>', unsafe_allow_html=True)
+            st.markdown('<span class="pill pill-bad">Tumor detected</span>', unsafe_allow_html=True)
         else:
-            st.markdown('<div class="result-good">✅ No tumor detected</div>', unsafe_allow_html=True)
-        st.write("")
-        st.metric("Tumor area (of image)", f"{result['tumor_percent']}%")
+            st.markdown('<span class="pill pill-good">No tumor detected</span>', unsafe_allow_html=True)
+        st.markdown(f'<div class="stat-label">Tumor area (share of image)</div>'
+                    f'<div class="stat-value">{result["tumor_percent"]}%</div>', unsafe_allow_html=True)
         st.image(base64.b64decode(result["image_png_base64"]),
-                 caption="Red box = detected tumor area", use_container_width=True)
+                 caption="Detected area marked in red", use_container_width=True)
     else:
-        st.markdown('<div class="card note">The result will appear here after you click '
-                    "<b>Analyze</b>.</div>", unsafe_allow_html=True)
+        st.markdown('<div class="empty">Upload an image and click <b>Analyze</b><br>'
+                    "to see the result here.</div>", unsafe_allow_html=True)
 
-st.divider()
-with st.expander("How it works"):
-    st.write("1. Your image is sent to the inference API.\n"
-             "2. The U-Net model marks each pixel as tumor or not.\n"
-             "3. Tumor areas get a red box, and the page shows the result.")
+footer()
