@@ -93,12 +93,10 @@ jobs:
             REGION="${POOL_ID%%_*}"
             umask 077
             cat > secrets.toml <<EOF
-            [auth]
-            redirect_uri = "https://braintumor.duckdns.org/oauth2callback"
-            cookie_secret = "${{ secrets.COOKIE_SECRET }}"
+            [cognito]
+            region = "${REGION}"
             client_id = "${{ secrets.COGNITO_CLIENT_ID }}"
             client_secret = "${{ secrets.COGNITO_CLIENT_SECRET }}"
-            server_metadata_url = "https://cognito-idp.${REGION}.amazonaws.com/${POOL_ID}/.well-known/openid-configuration"
             EOF
             umask 022
             export IMAGE_PREFIX=${{ env.IMAGE_PREFIX }}
