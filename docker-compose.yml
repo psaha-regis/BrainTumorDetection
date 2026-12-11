@@ -1,4 +1,4 @@
-# Runs both parts together.
+# Runs all parts together.
 # The API is NOT open to the internet. Only the page talks to it.
 
 services:
