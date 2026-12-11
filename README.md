@@ -13,11 +13,6 @@ A user signs in, uploads an MRI image, and gets the image back with the tumor ar
 - Version 1: U-Net built from scratch in Keras
 - Version 2: U-Net with a MobileNetV2 encoder pre-trained on ImageNet (the model used in the app)
 
-| Model | Test Dice | Test IoU |
-|---|---|---|
-| Version 1, from scratch | 0.58 | 0.23 |
-| Version 2, MobileNetV2 | 0.74 | 0.28 |
-
 The model is trained in the notebook and saved as `unet_brain_mri.keras`.
 The model file is not stored in Git. It is attached to a GitHub Release, and the pipeline downloads it.
 
