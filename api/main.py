@@ -12,7 +12,7 @@ import numpy as np
 import keras
 from fastapi import FastAPI, File, HTTPException, UploadFile
 
-# ---- Settings (change names here) ----
+# ---- Settings ----
 MODEL_PATH = os.getenv("MODEL_PATH", "unet_brain_mri.keras")
 IMG_SIZE = 256          # same as training
 THRESHOLD = 0.5         # pixel is tumor if score > 0.5
