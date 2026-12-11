@@ -14,7 +14,7 @@ import boto3
 import requests
 import streamlit as st
 
-# ---- Settings (change names here) ----
+# ---- Settings ----
 API_URL = os.getenv("API_URL", "http://localhost:8000")
 PREDICT_ENDPOINT = f"{API_URL}/brain-tumor-detection"
 APPROVED_GROUP = "approved"
