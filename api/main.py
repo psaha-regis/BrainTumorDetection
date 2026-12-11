@@ -36,13 +36,15 @@ def predict_and_draw_bbox(img_bgr):
 
     img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
     boxes = 0
+    clean = np.zeros_like(mask)
     for cnt in contours:
         x, y, w, h = cv2.boundingRect(cnt)
         if w > MIN_BOX and h > MIN_BOX:
             cv2.rectangle(img_rgb, (x, y), (x + w, y + h), (255, 0, 0), 2)
+            cv2.drawContours(clean, [cnt], -1, 1, thickness=-1)
             boxes += 1
 
-    return img_rgb, mask, boxes
+    return img_rgb, clean, boxes
 
 
 @app.get("/health")
