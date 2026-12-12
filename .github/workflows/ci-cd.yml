@@ -11,7 +11,7 @@ permissions:
 
 env:
   IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}
-  MODEL_TAG: Model_v2                 # GitHub Release tag that holds the model
+  MODEL_TAG: Model_v3                 # GitHub Release tag that holds the model
   MODEL_FILE: unet_brain_mri.keras
 
 jobs:
